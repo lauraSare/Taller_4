@@ -1,0 +1,88 @@
+
+name: practica_seguridad - GitHub Actions
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+# Permisos generales mínimos
+permissions:
+  contents: read
+
+jobs:
+  # 1. VALIDACION DEL CODIGO
+  validate:
+    name: Validacion del codigo
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validar sintaxis JavaScript
+        run: node --check server.js
+
+      - name: Verificar archivos del proyecto
+        run: |
+          test -f server.js
+          test -f Dockerfile
+          test -f package.json
+          echo "Validacion completada"
+
+  # 2. ANALISIS SAST
+  sast:
+    name: Analisis SAST con CodeQL
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Inicializar CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+
+      - name: Analizar codigo
+        uses: github/codeql-action/analyze@v4
+
+  # 3. ANALISIS SCA
+  sca:
+    name: Analisis SCA de dependencias
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Auditar dependencias
+        run: npm audit --audit-level=high
